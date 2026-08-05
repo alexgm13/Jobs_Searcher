@@ -1,26 +1,42 @@
-import requests 
-import json
+import asyncio
+from playwright.async_api import async_playwright
 
 
-url = "https://jsearch.p.rapidapi.com/search-v2"
-payload = {
-    "query" : "analista de datos en lima",
-    "country" : "pe",
-    "date_posted" : "month"
-}
-headers = {
-    "x-rapidapi-key": "365ee901aemsh72c67dcec1f29a3p1d9b6ajsnd60fa40aa27c",
-	"x-rapidapi-host": "jsearch.p.rapidapi.com",
-	"Content-Type": "application/json"
-}
-response = requests.get(url=url, params= payload, headers= headers)
+url = "https://pe.computrabajo.com/trabajo-de-programador-web-en-lima?p=2"
 
-with open("respuesta.json", mode="a", encoding="utf-8") as file:
-    json.dump(response.json(), file, indent=4)
+async def main():
+    async with async_playwright() as p:
+        browser  = await p.firefox.launch() 
+        page = await browser.new_page()
+        await page.goto(url)
+        await page.wait_for_selector(".box_offer")
+        elementos = await page.evaluate("""() => {
+            const elementos = document.querySelectorAll('.box_offer, .tc.mbB.pt30.pb30');
+            const resultados = [];
 
-print(response.url)
-print(response.headers)
+            for (const elemento of elementos) {
+                
+                if (elemento.classList.contains('tc')) {
+                    break;
+                }
+                
+                if (elemento.classList.contains('box_offer')) {
+                    const titulo = elemento.querySelector('.js-o-link.fc_base')?.innerText.trim() || "";
+                    const empresa = elemento.querySelector('.js-o-link.fc_base')?.innerText.trim() || "";
+                    const url = elemento.querySelector('.js-o-link.fc_base')?.innerText.trim() || "";
+                    const fecha = elemento.querySelector('.fs13 fc_aux mt15')?.innerText.trim() || "";
+                    resultados.push({
+                        "titulo" : titulo,
+                        "empresa" : empresa,
+                        "url" : url,
+                        "fecha" : fecha
+                    });
+                }
+            }
+            
+            return resultados; // Se envía de vuelta a Python como una lista
+        }""")
+        print(elementos)
+        await browser.close()
 
-
-
-
+asyncio.run(main())
